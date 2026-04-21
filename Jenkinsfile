@@ -2,8 +2,13 @@ pipeline {
     agent any
 
     parameters {
-        choice(name: 'TEST_TYPE', choices: ['Broken Links', 'Sitemap'], description: 'Select test')
-        choice(name: 'ENVIRONMENT', choices: ['QA', 'Staging', 'Prod'], description: 'Select environment')
+        choice(name: 'TEST_TYPE', 
+               choices: ['Broken Links', 'Sitemap'], 
+               description: 'Select test to execute')
+
+        choice(name: 'ENVIRONMENT', 
+               choices: ['QA', 'Staging', 'Prod'], 
+               description: 'Select environment')
     }
 
     environment {
@@ -19,8 +24,8 @@ pipeline {
 
         stage('Initialize') {
             steps {
-                echo "Test: ${params.TEST_TYPE}"
-                echo "Env: ${params.ENVIRONMENT}"
+                echo "Test Type: ${params.TEST_TYPE}"
+                echo "Environment: ${params.ENVIRONMENT}"
 
                 sh 'rm -rf cypress/reports || true'
                 sh 'mkdir -p cypress/reports'
@@ -28,27 +33,22 @@ pipeline {
             }
         }
 
-        stage('Execute Tests') {
+        stage('Run Tests') {
             steps {
                 script {
 
-                    // ✅ Select spec file
+                    // Select test file
                     def specFile = params.TEST_TYPE == 'Broken Links' 
                         ? "cypress/e2e/LinkChecker.cy.js" 
                         : "cypress/e2e/sitemap-check.cy.js"
 
-                    // ✅ FIXED baseUrl mapping
+                    // Select environment URL
                     def baseUrl = params.ENVIRONMENT == 'QA' ? env.QA_URL :
                                   params.ENVIRONMENT == 'Staging' ? env.STAGING_URL :
                                   env.PROD_URL
 
-                    if (!baseUrl) {
-                        error "❌ Base URL not set"
-                    }
-
                     echo "Running ${specFile} on ${baseUrl}"
 
-                    // ✅ Pass env variables correctly
                     sh """
                     BASE_URL=${baseUrl} \
                     EMAIL_USER=${env.EMAIL_USER} \
@@ -63,6 +63,16 @@ pipeline {
     post {
         always {
             archiveArtifacts artifacts: 'cypress/reports/*.xlsx', allowEmptyArchive: true
+
+            emailext (
+                subject: "Test Result: ${params.TEST_TYPE} - ${currentBuild.currentResult}",
+                body: """
+                Test Type: ${params.TEST_TYPE}
+                Environment: ${params.ENVIRONMENT}
+                Result: ${currentBuild.currentResult}
+                """,
+                to: 'rahulrn3241@gmail.com'
+            )
         }
     }
 }
