@@ -1,0 +1,19 @@
+{
+  "name": "cypress_link_checker_jenkin",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cypress": "^15.13.1",
+    "fast-xml-parser": "^5.6.0",
+    "node-fetch": "^2.7.0",
+    "nodemailer": "^8.0.5",
+    "xlsx": "^0.18.5"
+  },
+  "description": ""
+}
